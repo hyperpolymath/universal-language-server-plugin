@@ -28,7 +28,7 @@ COPY server/src ./src
 RUN cargo build --release --bin universal-connector-server
 
 # Runtime stage
-FROM cgr.dev/chainguard/wolfi-base:bookworm-slim
+FROM cgr.dev/chainguard/wolfi-base:latest
 
 WORKDIR /app
 
