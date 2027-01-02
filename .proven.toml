@@ -38,22 +38,28 @@ reason = "no test drives the HTTP, WebSocket or LSP transports end to end: serve
 until = "2026-12-31"
 
 # ── zig: ffi/zig ──────────────────────────────────────────────────────────────
-# ffi/zig is a partly rendered RSR scaffold: build.zig (6) and
-# test/integration_test.zig (44) still contain the literal placeholder {{project}}
-# (library name, header path, extern fn names), so `zig build` and
-# `zig build test` cannot succeed. Waivers, not N/A: a real FFI layer is intended.
-[categories.unit.zig.waiver]
-reason = "ffi/zig is a partly rendered scaffold: build.zig and test/integration_test.zig still contain the {{project}} placeholder, so zig build test cannot compile"
-until = "2026-12-31"
-[categories.build.zig.waiver]
-reason = "ffi/zig/build.zig still contains {{project}} placeholders (library name, include/{{project}}.h)"
-until = "2026-12-31"
-[categories.smoke.zig.waiver]
-reason = "no smoke test exists for the zig FFI, and the scaffold does not compile (see unit)"
-until = "2026-12-31"
+# ffi/zig was a partly rendered RSR scaffold ({{project}} placeholders,
+# pre-0.13 build API, an `opaque` handle with fields). It is now rendered
+# and modernised: verified locally with Zig 0.17.1, `zig build` installs
+# shared+static libraries and the C header, unit tests 3/3, integration
+# tests (exported C ABI) 15/15. The earlier waivers expired 2026-12-31 and
+# are replaced by real commands, not renewed.
+[categories.unit.zig]
+command = "cd ffi/zig && zig build test"
+[categories.build.zig]
+command = "cd ffi/zig && zig build"
+# Smoke: the integration suite drives the exported C ABI end to end
+# (init/process/string/error/version/concurrent), which is the smoke seam
+# for a library with no executable.
+[categories.smoke.zig]
+command = "cd ffi/zig && zig build test-integration"
+# P2P remains an honest, expiring waiver: nothing links the FFI yet. The
+# Rust server (server/) does not reference it, and the Idris2 ABI sources
+# the scaffold comments cite (src/abi/Types.idr, Foreign.idr) do not exist
+# in this repository, so there is no inter-component seam to test.
 [categories.p2p.zig.waiver]
-reason = "no inter-component test exists for the zig FFI; it is not yet wired to the server (see unit)"
-until = "2026-12-31"
+reason = "zig FFI is not wired to the server or any consumer: server/ has no reference to it and the cited Idris2 ABI sources do not exist in this repo; a real consumer test is needed once it is linked"
+until = "2027-06-30"
 
 # ── languages the umbrella cannot run, or that have nothing to run ───────────
 [languages.ignore.node]
