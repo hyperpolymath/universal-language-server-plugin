@@ -62,6 +62,9 @@ reason = "zig FFI is not wired to the server or any consumer: server/ has no ref
 until = "2027-06-30"
 
 # ── languages the umbrella cannot run, or that have nothing to run ───────────
+[languages.ignore.c]
+reason = "one file, ffi/zig/include/universal_language_server_plugin.h, the C header declaring the Zig FFI ABI; there is no C source to build or test, the implementation and its tests are the zig categories above"
+
 [languages.ignore.node]
 reason = "clients/vscode/package.json is a VS Code extension client (compiled from extension.affine, no package-lock, no tests, no smoke or p2p scripts) and web/app.js is a static page; there is nothing for the umbrella to run and npm ci would fail without a lockfile"
 
