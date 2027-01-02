@@ -45,14 +45,14 @@ command = "cd server && cargo test --locked --test p2p_transport_tests"
 # tests (exported C ABI) 15/15. The earlier waivers expired 2026-12-31 and
 # are replaced by real commands, not renewed.
 [categories.unit.zig]
-command = "cd ffi/zig && zig build test"
+command = "cd ffi/zig && zig build test --summary all"
 [categories.build.zig]
 command = "cd ffi/zig && zig build"
 # Smoke: the integration suite drives the exported C ABI end to end
 # (init/process/string/error/version/concurrent), which is the smoke seam
 # for a library with no executable.
 [categories.smoke.zig]
-command = "cd ffi/zig && zig build test-integration"
+command = "cd ffi/zig && zig build test-integration --summary all"
 # P2P remains an honest, expiring waiver: nothing links the FFI yet. The
 # Rust server (server/) does not reference it, and the Idris2 ABI sources
 # the scaffold comments cite (src/abi/Types.idr, Foreign.idr) do not exist
