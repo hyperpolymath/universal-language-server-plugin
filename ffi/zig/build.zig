@@ -23,9 +23,9 @@ pub fn build(b: *std.Build) void {
     const lib = b.addLibrary(.{
         .name = "universal_language_server_plugin",
         .linkage = .dynamic,
+        .version = .{ .major = 0, .minor = 1, .patch = 0 },
         .root_module = lib_module,
     });
-    lib.version = .{ .major = 0, .minor = 1, .patch = 0 };
     b.installArtifact(lib);
 
     const lib_static = b.addLibrary(.{
