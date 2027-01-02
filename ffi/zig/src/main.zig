@@ -39,11 +39,12 @@ pub const Result = enum(c_int) {
 };
 
 /// Library handle (opaque to prevent direct access)
-pub const Handle = opaque {
-    // Internal state hidden from C
+// Internal state. C consumers only ever see an opaque pointer to this
+// (see include/universal_language_server_plugin.h); Zig `opaque` types
+// cannot carry fields, so the handle itself is a plain struct.
+pub const Handle = struct {
     allocator: std.mem.Allocator,
     initialized: bool,
-    // Add your fields here
 };
 
 //==============================================================================
@@ -123,7 +124,7 @@ export fn universal_language_server_plugin_get_string(handle: ?*Handle) ?[*:0]co
     }
 
     // Example: allocate and return a string
-    const result = h.allocator.dupeZ(u8, "Example result") catch {
+    const result = h.allocator.dupeSentinel(u8, "Example result", 0) catch {
         setError("Failed to allocate string");
         return null;
     };
@@ -187,7 +188,7 @@ export fn universal_language_server_plugin_last_error() ?[*:0]const u8 {
 
     // Return C string (static storage, no need to free)
     const allocator = std.heap.c_allocator;
-    const c_str = allocator.dupeZ(u8, err) catch return null;
+    const c_str = allocator.dupeSentinel(u8, err, 0) catch return null;
     return c_str.ptr;
 }
 
@@ -210,7 +211,7 @@ export fn universal_language_server_plugin_build_info() [*:0]const u8 {
 //==============================================================================
 
 /// Callback function type (C ABI)
-pub const Callback = *const fn (u64, u32) callconv(.C) u32;
+pub const Callback = *const fn (u64, u32) callconv(.c) u32;
 
 /// Register a callback
 export fn universal_language_server_plugin_register_callback(
