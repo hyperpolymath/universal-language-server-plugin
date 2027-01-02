@@ -25,6 +25,15 @@ fn clearError() void {
     last_error = null;
 }
 
+/// Duplicate a string with a NUL sentinel. Hand-rolled because the
+/// std name differs between Zig 0.15 (CI, dupeZ) and 0.17 (dupeSentinel).
+fn dupeSentinel(allocator: std.mem.Allocator, str: []const u8) ![:0]u8 {
+    const buf = try allocator.alloc(u8, str.len + 1);
+    @memcpy(buf[0..str.len], str);
+    buf[str.len] = 0;
+    return buf[0..str.len :0];
+}
+
 //==============================================================================
 // Core Types (must match src/abi/Types.idr)
 //==============================================================================
@@ -124,7 +133,7 @@ export fn universal_language_server_plugin_get_string(handle: ?*Handle) ?[*:0]co
     }
 
     // Example: allocate and return a string
-    const result = h.allocator.dupeSentinel(u8, "Example result", 0) catch {
+    const result = dupeSentinel(h.allocator, "Example result") catch {
         setError("Failed to allocate string");
         return null;
     };
@@ -188,7 +197,7 @@ export fn universal_language_server_plugin_last_error() ?[*:0]const u8 {
 
     // Return C string (static storage, no need to free)
     const allocator = std.heap.c_allocator;
-    const c_str = allocator.dupeSentinel(u8, err, 0) catch return null;
+    const c_str = dupeSentinel(allocator, err) catch return null;
     return c_str.ptr;
 }
 
