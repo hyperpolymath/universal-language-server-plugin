@@ -18,7 +18,7 @@ schema = "proven/manifest/v1"
 # Unit: src/ unit tests plus the in-process component suites (core, contract,
 # aspect, property). 35 + 23 + 22 + 15 + 16 tests.
 [categories.unit.rust]
-command = "cd server && cargo test --locked --lib --bins --test core_tests --test contract_tests --test aspect_tests --test property_tests"
+command = "cd server && cargo test --locked --lib --bins --test core_tests --test contract_tests --test aspect_tests --test property_tests --test http_api_tests"
 
 # Smoke: the end-to-end document pipeline (open, store, retrieve, convert,
 # verify), 13 tests. It is in-process: it does not start the HTTP, WebSocket or
@@ -29,13 +29,13 @@ command = "cd server && cargo test --locked --test e2e_tests"
 [categories.build.rust]
 command = "cd server && cargo build --locked --all-targets"
 
-# P2P: there is a real seam (LSP over stdio, an HTTP API, a WebSocket endpoint)
-# but nothing tests it. server/tests/http_api_tests.rs has empty bodies marked
-# "structural examples", and lsp_compliance.rs only constructs lsp_types values.
-# Counting them would be vacuous, so this is a visible, expiring waiver.
-[categories.p2p.rust.waiver]
-reason = "no test drives the HTTP, WebSocket or LSP transports end to end: server/tests/http_api_tests.rs has empty test bodies and lsp_compliance.rs only builds lsp_types values; a real transport test is needed"
-until = "2026-12-31"
+# P2P: real transports, real wire protocols. p2p_transport_tests binds
+# port 0 and speaks HTTP/1.1 over TCP, WebSocket frames, and
+# Content-Length-framed LSP JSON-RPC, including a document opened over
+# LSP being listed by an HTTP peer through the shared store. This
+# replaces the waiver that expired 2026-12-31 (empty test bodies).
+[categories.p2p.rust]
+command = "cd server && cargo test --locked --test p2p_transport_tests"
 
 # ── zig: ffi/zig ──────────────────────────────────────────────────────────────
 # ffi/zig was a partly rendered RSR scaffold ({{project}} placeholders,
