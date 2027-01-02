@@ -18,7 +18,7 @@ schema = "proven/manifest/v1"
 # Unit: src/ unit tests plus the in-process component suites (core, contract,
 # aspect, property). 35 + 23 + 22 + 15 + 16 tests.
 [categories.unit.rust]
-command = "cd server && cargo test --locked --lib --bins --test core_tests --test contract_tests --test aspect_tests --test property_tests"
+command = "cd server && cargo test --locked --lib --bins --test core_tests --test contract_tests --test aspect_tests --test property_tests --test http_api_tests"
 
 # Smoke: the end-to-end document pipeline (open, store, retrieve, convert,
 # verify), 13 tests. It is in-process: it does not start the HTTP, WebSocket or
@@ -29,33 +29,42 @@ command = "cd server && cargo test --locked --test e2e_tests"
 [categories.build.rust]
 command = "cd server && cargo build --locked --all-targets"
 
-# P2P: there is a real seam (LSP over stdio, an HTTP API, a WebSocket endpoint)
-# but nothing tests it. server/tests/http_api_tests.rs has empty bodies marked
-# "structural examples", and lsp_compliance.rs only constructs lsp_types values.
-# Counting them would be vacuous, so this is a visible, expiring waiver.
-[categories.p2p.rust.waiver]
-reason = "no test drives the HTTP, WebSocket or LSP transports end to end: server/tests/http_api_tests.rs has empty test bodies and lsp_compliance.rs only builds lsp_types values; a real transport test is needed"
-until = "2026-12-31"
+# P2P: real transports, real wire protocols. p2p_transport_tests binds
+# port 0 and speaks HTTP/1.1 over TCP, WebSocket frames, and
+# Content-Length-framed LSP JSON-RPC, including a document opened over
+# LSP being listed by an HTTP peer through the shared store. This
+# replaces the waiver that expired 2026-12-31 (empty test bodies).
+[categories.p2p.rust]
+command = "cd server && cargo test --locked --test p2p_transport_tests"
 
 # ── zig: ffi/zig ──────────────────────────────────────────────────────────────
-# ffi/zig is a partly rendered RSR scaffold: build.zig (6) and
-# test/integration_test.zig (44) still contain the literal placeholder {{project}}
-# (library name, header path, extern fn names), so `zig build` and
-# `zig build test` cannot succeed. Waivers, not N/A: a real FFI layer is intended.
-[categories.unit.zig.waiver]
-reason = "ffi/zig is a partly rendered scaffold: build.zig and test/integration_test.zig still contain the {{project}} placeholder, so zig build test cannot compile"
-until = "2026-12-31"
-[categories.build.zig.waiver]
-reason = "ffi/zig/build.zig still contains {{project}} placeholders (library name, include/{{project}}.h)"
-until = "2026-12-31"
-[categories.smoke.zig.waiver]
-reason = "no smoke test exists for the zig FFI, and the scaffold does not compile (see unit)"
-until = "2026-12-31"
+# ffi/zig was a partly rendered RSR scaffold ({{project}} placeholders,
+# pre-0.13 build API, an `opaque` handle with fields). It is now rendered
+# and modernised: verified locally with Zig 0.17.1, `zig build` installs
+# shared+static libraries and the C header, unit tests 3/3, integration
+# tests (exported C ABI) 15/15. The earlier waivers expired 2026-12-31 and
+# are replaced by real commands, not renewed.
+[categories.unit.zig]
+command = "cd ffi/zig && zig build test --summary all"
+[categories.build.zig]
+command = "cd ffi/zig && zig build"
+# Smoke: the integration suite drives the exported C ABI end to end
+# (init/process/string/error/version/concurrent), which is the smoke seam
+# for a library with no executable.
+[categories.smoke.zig]
+command = "cd ffi/zig && zig build test-integration --summary all"
+# P2P remains an honest, expiring waiver: nothing links the FFI yet. The
+# Rust server (server/) does not reference it, and the Idris2 ABI sources
+# the scaffold comments cite (src/abi/Types.idr, Foreign.idr) do not exist
+# in this repository, so there is no inter-component seam to test.
 [categories.p2p.zig.waiver]
-reason = "no inter-component test exists for the zig FFI; it is not yet wired to the server (see unit)"
-until = "2026-12-31"
+reason = "zig FFI is not wired to the server or any consumer: server/ has no reference to it and the cited Idris2 ABI sources do not exist in this repo; a real consumer test is needed once it is linked"
+until = "2027-06-30"
 
 # ── languages the umbrella cannot run, or that have nothing to run ───────────
+[languages.ignore.c]
+reason = "one file, ffi/zig/include/universal_language_server_plugin.h, the C header declaring the Zig FFI ABI; there is no C source to build or test, the implementation and its tests are the zig categories above"
+
 [languages.ignore.node]
 reason = "clients/vscode/package.json is a VS Code extension client (compiled from extension.affine, no package-lock, no tests, no smoke or p2p scripts) and web/app.js is a static page; there is nothing for the umbrella to run and npm ci would fail without a lockfile"
 

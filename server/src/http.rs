@@ -209,7 +209,7 @@ async fn get_metrics(
 }
 
 /// Create HTTP router
-fn create_router(state: Arc<ServerState>) -> Router {
+pub fn create_router(state: Arc<ServerState>) -> Router {
     Router::new()
         .route("/api/convert", post(convert_document))
         .route("/api/documents", get(list_documents))
@@ -231,13 +231,18 @@ fn create_router(state: Arc<ServerState>) -> Router {
 
 /// Run HTTP server
 pub async fn run_http_server(state: Arc<ServerState>, addr: &str) -> Result<()> {
-    let app = create_router(state);
-
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!("HTTP server listening on {}", addr);
+    serve_http_on(listener, state).await
+}
 
-    axum::serve(listener, app).await?;
-
+/// Serve HTTP on an already-bound listener (lets tests bind port 0 and
+/// learn the real address instead of guessing a free port).
+pub async fn serve_http_on(
+    listener: tokio::net::TcpListener,
+    state: Arc<ServerState>,
+) -> Result<()> {
+    axum::serve(listener, create_router(state)).await?;
     Ok(())
 }
 

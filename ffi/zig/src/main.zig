@@ -25,6 +25,15 @@ fn clearError() void {
     last_error = null;
 }
 
+/// Duplicate a string with a NUL sentinel. Hand-rolled because the
+/// std name differs between Zig 0.15 (CI, dupeZ) and 0.17 (dupeSentinel).
+fn dupeSentinel(allocator: std.mem.Allocator, str: []const u8) ![:0]u8 {
+    const buf = try allocator.alloc(u8, str.len + 1);
+    @memcpy(buf[0..str.len], str);
+    buf[str.len] = 0;
+    return buf[0..str.len :0];
+}
+
 //==============================================================================
 // Core Types (must match src/abi/Types.idr)
 //==============================================================================
@@ -39,11 +48,12 @@ pub const Result = enum(c_int) {
 };
 
 /// Library handle (opaque to prevent direct access)
-pub const Handle = opaque {
-    // Internal state hidden from C
+// Internal state. C consumers only ever see an opaque pointer to this
+// (see include/universal_language_server_plugin.h); Zig `opaque` types
+// cannot carry fields, so the handle itself is a plain struct.
+pub const Handle = struct {
     allocator: std.mem.Allocator,
     initialized: bool,
-    // Add your fields here
 };
 
 //==============================================================================
@@ -123,7 +133,7 @@ export fn universal_language_server_plugin_get_string(handle: ?*Handle) ?[*:0]co
     }
 
     // Example: allocate and return a string
-    const result = h.allocator.dupeZ(u8, "Example result") catch {
+    const result = dupeSentinel(h.allocator, "Example result") catch {
         setError("Failed to allocate string");
         return null;
     };
@@ -187,7 +197,7 @@ export fn universal_language_server_plugin_last_error() ?[*:0]const u8 {
 
     // Return C string (static storage, no need to free)
     const allocator = std.heap.c_allocator;
-    const c_str = allocator.dupeZ(u8, err) catch return null;
+    const c_str = dupeSentinel(allocator, err) catch return null;
     return c_str.ptr;
 }
 
@@ -210,7 +220,7 @@ export fn universal_language_server_plugin_build_info() [*:0]const u8 {
 //==============================================================================
 
 /// Callback function type (C ABI)
-pub const Callback = *const fn (u64, u32) callconv(.C) u32;
+pub const Callback = *const fn (u64, u32) callconv(.c) u32;
 
 /// Register a callback
 export fn universal_language_server_plugin_register_callback(

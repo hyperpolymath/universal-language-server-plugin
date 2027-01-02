@@ -135,6 +135,14 @@ async fn handle_connection(
 pub async fn run_websocket_server(state: Arc<ServerState>, addr: &str) -> Result<()> {
     let listener = TcpListener::bind(addr).await?;
     info!("WebSocket server listening on {}", addr);
+    run_websocket_server_on(listener, state).await
+}
+
+/// Serve WebSocket on an already-bound listener (tests bind port 0).
+pub async fn run_websocket_server_on(
+    listener: TcpListener,
+    state: Arc<ServerState>,
+) -> Result<()> {
 
     // Create broadcast channel for updates
     let (tx, _rx) = broadcast::channel::<WsMessage>(100);

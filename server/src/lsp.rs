@@ -338,13 +338,20 @@ impl UniversalConnectorBackend {
 
 /// Run the LSP server on stdio
 pub async fn run_lsp_server(state: Arc<ServerState>) -> Result<()> {
-    let stdin = tokio::io::stdin();
-    let stdout = tokio::io::stdout();
+    serve_lsp(state, tokio::io::stdin(), tokio::io::stdout()).await
+}
 
+/// Serve LSP over arbitrary byte streams (tests use an in-memory duplex
+/// pipe and speak real Content-Length-framed JSON-RPC over it).
+pub async fn serve_lsp<I, O>(state: Arc<ServerState>, input: I, output: O) -> Result<()>
+where
+    I: tokio::io::AsyncRead + Unpin,
+    O: tokio::io::AsyncWrite + Unpin,
+{
     let (service, socket) = LspService::build(|client| UniversalConnectorBackend::new(client, state))
         .finish();
 
-    Server::new(stdin, stdout, socket).serve(service).await;
+    Server::new(input, output, socket).serve(service).await;
 
     Ok(())
 }
